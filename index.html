@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strefa Studenta — Plan i Zjazdy</title>
+  <meta name="theme-color" content="#1e3a8a" />
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #eef2ff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --border: #e5e7eb;
+      --badge: #dbeafe;
+      --badge-text: #1e40af;
+      --radius: 14px;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --border: #334155;
+      --badge: #1e3a8a;
+      --badge-text: #dbeafe;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 { font-size: 1.2rem; }
+    .brand p { font-size: 0.85rem; opacity: 0.9; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn:hover { background: rgba(255,255,255,0.22); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    nav {
+      max-width: 980px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .tab {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    main {
+      max-width: 980px;
+      margin: 16px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 10px; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--badge);
+      color: var(--badge-text);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .lesson-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .lesson {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .lesson.now {
+      border-color: #16a34a;
+      border-left: 5px solid #16a34a;
+      background: rgba(22, 163, 74, 0.08);
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.18);
+    }
+    .badge-now {
+      display: inline-block;
+      background: #16a34a;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-left: 6px;
+      animation: pulseNow 1.8s infinite;
+    }
+    @keyframes pulseNow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    .lesson-title { font-weight: 700; font-size: 1rem; }
+    .lesson-meta { font-size: 0.86rem; color: var(--muted); margin-top: 2px; }
+    .lesson-time {
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .lesson.now .lesson-time { color: #16a34a; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.92rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+
+    .hidden { display: none !important; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      box-shadow: var(--shadow);
+      z-index: 50;
+    }
+
+    @media print {
+      header .actions, nav, #configCard, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>Strefa Studenta — Plan i Zjazdy</h1>
+      <p id="activeGroupLabel">Studia niestacjonarne · Wybierz grupę</p>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="openConfig()">🎓 Wybierz grupę</button>
+      <button class="btn" onclick="copyShareLink()">🔗 Link dla grupy</button>
+      <button class="btn" onclick="exportICS()">📅 .ics</button>
+      <button class="btn" onclick="window.print()">🖨️ PDF</button>
+      <button class="btn" onclick="toggleTheme()" id="themeBtn">🌙 Tryb ciemny</button>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <button class="tab active" data-tab="start" onclick="switchTab('start')">Start</button>
+  <button class="tab" data-tab="plan" onclick="switchTab('plan')">Plan zajęć</button>
+  <button class="tab" data-tab="zjazdy" onclick="switchTab('zjazdy')">Zjazdy</button>
+  <button class="tab" data-tab="kontakty" onclick="switchTab('kontakty')">Kontakty</button>
+</nav>
+
+<main>
+  <!-- Konfiguracja -->
+  <section id="configCard" class="card hidden no-print">
+    <h2>Konfiguracja planu</h2>
+    <p class="muted" style="margin-bottom: 12px;">Wybierz stopień, kierunek, rok, grupę dziekańską oraz lektorat.</p>
+    <div class="grid-2">
+      <div>
+        <label for="degree">Stopień studiów</label>
+        <select id="degree">
+          <option value="I">I stopnia (licencjackie)</option>
+          <option value="II">II stopnia (magisterskie)</option>
+        </select>
+      </div>
+      <div>
+        <label for="major">Kierunek studiów</label>
+        <select id="major">
+          <option value="BW">Bezpieczeństwo wewnętrzne</option>
+          <option value="KRYM">Kryminologia</option>
+        </select>
+      </div>
+      <div>
+        <label for="year">Rok studiów</label>
+        <select id="year">
+          <option value="1">1. rok</option>
+          <option value="2">2. rok</option>
+          <option value="3">3. rok</option>
+        </select>
+      </div>
+      <div>
+        <label for="group">Grupa dziekańska</label>
+        <select id="group">
+          <option value="G1">Grupa 1</option>
+          <option value="G2">Grupa 2</option>
+        </select>
+      </div>
+      <div>
+        <label for="lang">Grupa językowa (lektorat)</label>
+        <select id="lang">
+          <option value="ANG1">Język angielski — gr. 1</option>
+          <option value="ANG2">Język angielski — gr. 2</option>
+          <option value="NIEM">Język niemiecki</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top: 14px; display: flex; gap: 10px;">
+      <button class="btn btn-primary" onclick="saveConfig()">Zapisz i pokaż plan</button>
+      <button class="tab" onclick="closeConfig()">Anuluj</button>
+    </div>
+  </section>
+
+  <!-- Start -->
+  <section id="tab-start" class="tab-panel">
+    <div class="card">
+      <h2>Najbliższy zjazd</h2>
+      <div id="nextSessionBox" class="muted">Brak zaplanowanych zjazdów.</div>
+    </div>
+    <div class="card">
+      <h2>Twoja konfiguracja</h2>
+      <p id="summaryText" class="muted"></p>
+    </div>
+  </section>
+
+  <!-- Plan zajęć -->
+  <section id="tab-plan" class="tab-panel hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h2>Plan zajęć</h2>
+        <select id="sessionFilter" style="width:auto;" onchange="renderPlan()"></select>
+      </div>
+      <div id="planContainer" class="lesson-list"></div>
+    </div>
+  </section>
+
+  <!-- Zjazdy -->
+  <section id="tab-zjazdy" class="tab-panel hidden">
+    <div class="card">
+      <h2>Harmonogram zjazdów</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Nr</th>
+            <th>Daty</th>
+            <th>Opis</th>
+          </tr>
+        </thead>
+        <tbody id="sessionsTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Kontakty -->
+  <section id="tab-kontakty" class="tab-panel hidden">
+    <div class="card">
+      <h2>Kontakty</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Jednostka</th>
+            <th>Telefon</th>
+            <th>E-mail / uwagi</th>
+          </tr>
+        </thead>
+        <tbody id="contactsTable"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+  // ====== DANE (podmień na własne z APoL Szczytno) ======
+  const DATA = {
+    sessions: [
+      { id: "Z1", name: "Zjazd 1", start: "2027-01-16", end: "2027-01-17", note: "Sobota – Niedziela" },
+      { id: "Z2", name: "Zjazd 2", start: "2027-01-30", end: "2027-01-31", note: "Sobota – Niedziela" },
+      { id: "Z3", name: "Zjazd 3", start: "2027-02-13", end: "2027-02-14", note: "Sobota – Niedziela" }
+    ],
+    lessons: [
+      { session: "Z1", date: "2027-01-16", start: "08:00", end: "09:30", subject: "Prawo karne", type: "Wykład", room: "Aula A", lecturer: "dr Jan Kowalski", major: "BW", group: "ALL" },
+      { session: "Z1", date: "2027-01-16", start: "09:45", end: "11:15", subject: "Kryminalistyka", type: "Ćwiczenia", room: "Sala 204", lecturer: "mgr Anna Nowak", major: "BW", group: "G1" },
+      { session: "Z1", date: "2027-01-16", start: "09:45", end: "11:15", subject: "Kryminalistyka", type: "Ćwiczenia", room: "Sala 208", lecturer: "mgr Piotr Wiśniewski", major: "BW", group: "G2" },
+      { session: "Z1", date: "2027-01-16", start: "11:30", end: "13:00", subject: "Lektorat — język obcy", type: "Lektorat", room: "Sala 112", lecturer: "mgr Katarzyna Zielińska", major: "ALL", group: "ALL", langOnly: true },
+      { session: "Z2", date: "2027-01-30", start: "08:00", end: "09:30", subject: "Bezpieczeństwo publiczne", type: "Wykład", room: "Aula B", lecturer: "prof. Marek Lewandowski", major: "BW", group: "ALL" },
+      { session: "Z2", date: "2027-01-30", start: "09:45", end: "11:15", subject: "Wstęp do kryminologii", type: "Wykład", room: "Aula A", lecturer: "dr Ewa Wójcik", major: "KRYM", group: "ALL" }
+    ],
+    contacts: [
+      { unit: "Dziekanat studiów niestacjonarnych", phone: "uzupełnij numer", info: "uzupełnij e-mail" },
+      { unit: "Sekretariat instytutu", phone: "uzupełnij numer", info: "pok. ..." },
+      { unit: "Biblioteka", phone: "uzupełnij numer", info: "godziny otwarcia" }
+    ]
+  };
+
+  // ====== STAN APLIKACJI ======
+  const DEFAULT_CONFIG = { degree: "I", major: "BW", year: "1", group: "G1", lang: "ANG1" };
+  let config = loadConfig();
+
+  function loadConfig() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("major")) {
+      return {
+        degree: params.get("degree") || "I",
+        major: params.get("major") || "BW",
+        year: params.get("year") || "1",
+        group: params.get("group") || "G1",
+        lang: params.get("lang") || "ANG1"
+      };
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem("plan_config"));
+      return saved ? { ...DEFAULT_CONFIG, ...saved } : { ...DEFAULT_CONFIG };
+    } catch {
+      return { ...DEFAULT_CONFIG };
+    }
+  }
+
+  function saveConfig() {
+    config = {
+      degree: document.getElementById("degree").value,
+      major: document.getElementById("major").value,
+      year: document.getElementById("year").value,
+      group: document.getElementById("group").value,
+      lang: document.getElementById("lang").value
+    };
+    localStorage.setItem("plan_config", JSON.stringify(config));
+    closeConfig();
+    renderAll();
+    showToast("Zapisano konfigurację planu");
+  }
+
+  function openConfig() {
+    document.getElementById("degree").value = config.degree;
+    document.getElementById("major").value = config.major;
+    document.getElementById("year").value = config.year;
+    document.getElementById("group").value = config.group;
+    document.getElementById("lang").value = config.lang;
+    document.getElementById("configCard").classList.remove("hidden");
+  }
+
+  function closeConfig() {
+    document.getElementById("configCard").classList.add("hidden");
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+    document.querySelectorAll(".tab[data-tab]").forEach(t => t.classList.remove("active"));
+    document.getElementById("tab-" + tabId).classList.remove("hidden");
+    document.querySelector(`.tab[data-tab="${tabId}"]`).classList.add("active");
+  }
+
+  function getFilteredLessons(sessionId = "ALL") {
+    return DATA.lessons.filter(l => {
+      const matchSession = sessionId === "ALL" || l.session === sessionId;
+      const matchMajor = l.major === "ALL" || l.major === config.major;
+      const matchGroup = l.group === "ALL" || l.group === config.group;
+      return matchSession && matchMajor && matchGroup;
+    });
+  }
+
+  function isLessonNow(lesson) {
+    const now = new Date();
+    const today = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0")
+    ].join("-");
+
+    if (lesson.date !== today) return false;
+
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const [sh, sm] = lesson.start.split(":").map(Number);
+    const [eh, em] = lesson.end.split(":").map(Number);
+    const startMinutes = sh * 60 + sm;
+    const endMinutes = eh * 60 + em;
+
+    return currentMinutes >= startMinutes && currentMinutes < endMinutes;
+  }
+
+  function renderHeaderAndStart() {
+    document.getElementById("activeGroupLabel").textContent =
+      `Studia niestacjonarne · ${config.major} · ${config.degree} st., rok ${config.year} · ${config.group} · ${config.lang}`;
+
+    document.getElementById("summaryText").textContent =
+      `Wybrano: kierunek ${config.major}, ${config.degree} stopień, ${config.year}. rok, grupa dziekańska ${config.group}, lektorat ${config.lang}.`;
+
+    const today = new Date().toISOString().slice(0, 10);
+    const next = DATA.sessions.find(s => s.end >= today) || DATA.sessions[0];
+    if (next) {
+      document.getElementById("nextSessionBox").innerHTML = `
+        <div style="font-size:1.1rem; font-weight:700; color:var(--text);">${next.name}: ${formatDate(next.start)} – ${formatDate(next.end)}</div>
+        <div class="muted">${next.note}</div>
+      `;
+    }
+  }
+
+  function renderSessionFilter() {
+    const sel = document.getElementById("sessionFilter");
+    const current = sel.value || "ALL";
+    sel.innerHTML = `<option value="ALL">Wszystkie zjazdy</option>` +
+      DATA.sessions.map(s => `<option value="${s.id}">${s.name} (${formatDate(s.start)})</option>`).join("");
+    sel.value = current;
+  }
+
+  function renderPlan() {
+    const sessionId = document.getElementById("sessionFilter").value || "ALL";
+    const items = getFilteredLessons(sessionId);
+    const box = document.getElementById("planContainer");
+
+    if (!items.length) {
+      box.innerHTML = `<p class="muted" style="margin-top:10px;">Brak zajęć dla wybranej konfiguracji i zjazdu.</p>`;
+      return;
+    }
+
+    box.innerHTML = items.map(l => {
+      const active = isLessonNow(l);
+      return `
+        <div class="lesson ${active ? "now" : ""}">
+          <div>
+            <div class="lesson-title">
+              ${l.subject}
+              <span class="badge">${l.type}</span>
+              ${active ? '<span class="badge-now">● TRWAJĄ TERAZ</span>' : ""}
+            </div>
+            <div class="lesson-meta">${formatDate(l.date)} · ${l.room} · ${l.lecturer}</div>
+          </div>
+          <div class="lesson-time">${l.start} – ${l.end}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderSessionsTable() {
+    document.getElementById("sessionsTable").innerHTML = DATA.sessions.map((s, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><strong>${formatDate(s.start)} – ${formatDate(s.end)}</strong></td>
+        <td>${s.note}</td>
+      </tr>
+    `).join("");
+  }
+
+  function renderContactsTable() {
+    document.getElementById("contactsTable").innerHTML = DATA.contacts.map(c => `
+      <tr>
+        <td><strong>${c.unit}</strong></td>
+        <td>${c.phone}</td>
+        <td class="muted">${c.info}</td>
+      </tr>
+    `).join("");
+  }
+
+  function formatDate(iso) {
+    const [y, m, d] = iso.split("-");
+    return `${d}.${m}.${y}`;
+  }
+
+  function toggleTheme() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const next = isDark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("plan_theme", next);
+    document.getElementById("themeBtn").textContent = next === "dark" ? "☀️ Tryb jasny" : "🌙 Tryb ciemny";
+  }
+
+  function copyShareLink() {
+    const url = new URL(window.location.href);
+    url.search = new URLSearchParams(config).toString();
+    navigator.clipboard?.writeText(url.toString())
+      .then(() => showToast("Skopiowano link dla grupy!"))
+      .catch(() => prompt("Skopiuj link:", url.toString()));
+  }
+
+  function exportICS() {
+    const items = getFilteredLessons("ALL");
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Strefa Studenta//Plan Zajec//PL"
+    ];
+
+    items.forEach((l, idx) => {
+      const d = l.date.replace(/-/g, "");
+      const s = l.start.replace(":", "") + "00";
+      const e = l.end.replace(":", "") + "00";
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:lesson-${idx}-${d}@strefa-studenta`,
+        `DTSTART:${d}T${s}`,
+        `DTEND:${d}T${e}`,
+        `SUMMARY:${l.subject} (${l.type})`,
+        `LOCATION:${l.room}`,
+        `DESCRIPTION:Prowadzący: ${l.lecturer}`,
+        "END:VEVENT"
+      );
+    });
+
+    lines.push("END:VCALENDAR");
+    const blob = new Blob([lines.join("
+")], { type: "text/calendar;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `plan-${config.major}-${config.group}.ics`;
+    a.click();
+    showToast("Pobrano plik .ics");
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    setTimeout(() => el.classList.add("hidden"), 2500);
+  }
+
+  function renderAll() {
+    renderHeaderAndStart();
+    renderSessionFilter();
+    renderPlan();
+    renderSessionsTable();
+    renderContactsTable();
+  }
+
+  if (localStorage.getItem("plan_theme") === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+    document.getElementById("themeBtn").textContent = "☀️ Tryb jasny";
+  }
+
+  renderAll();
+
+  setInterval(() => {
+    renderPlan();
+  }, 60000);
+</script>
+</body>
+</html>
