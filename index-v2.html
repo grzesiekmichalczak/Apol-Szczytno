@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f1f5f9" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Plan APol" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <title>Strefa Studenta — Plan i Zjazdy</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --surface-soft: #f8fafc; --navy: #14213d;
+      --primary: #2563eb; --primary-soft: #eff6ff; --text: #0f172a; --muted: #64748b;
+      --border: #e2e8f0; --track: #e2e8f0; --success: #16a34a; --warning: #d97706;
+      --radius: 16px; --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    body.dark {
+      --bg: #0b1120; --surface: #131c31; --surface-soft: #1b2640; --navy: #0f172a;
+      --primary: #3b82f6; --primary-soft: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+      --border: #26334d; --track: #26334d; --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; padding: env(safe-area-inset-top) 0 calc(48px + env(safe-area-inset-bottom)); }
+    .container { max-width: 680px; margin: 0 auto; padding: 16px; }
+    .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+    .logo-badge { width: 34px; height: 34px; border-radius: 10px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; }
+    h1 { font-size: 22px; font-weight: 800; }
+    .subtitle { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pill-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: var(--shadow); display: inline-flex; align-items: center; gap: 6px; }
+    .pill-btn:hover { border-color: var(--primary); }
+    .theme-btn { border-color: var(--primary); }
+    .install-btn { background: var(--primary); color: #fff; border-color: var(--primary); display: none; }
+    .nav-bar { background: var(--navy); border-radius: 18px; padding: 6px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 16px; }
+    .nav-item { background: transparent; border: none; color: #cbd5e1; padding: 10px 4px; border-radius: 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .nav-item.active { background: var(--primary); color: #fff; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
+    .faculty-card { display: flex; gap: 14px; align-items: center; }
+    .crest { width: 46px; height: 46px; border-radius: 12px; background: var(--primary-soft); display: grid; place-items: center; font-size: 22px; flex-shrink: 0; }
+    .section-title { font-size: 18px; font-weight: 800; margin: 18px 0 10px; }
+    .status-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 15px 16px; border-left: 5px solid var(--primary); box-shadow: var(--shadow); }
+    .status-box.break-mode { border-left-color: var(--warning); }
+    .status-box.done-mode { border-left-color: var(--success); }
+    .status-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+    .status-tag { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--primary); }
+    .status-box.break-mode .status-tag { color: var(--warning); }
+    .status-box.done-mode .status-tag { color: var(--success); }
+    .status-timer { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .status-main-title { font-size: 16px; font-weight: 800; margin-bottom: 3px; }
+    .inblock-break { margin-top: 9px; padding: 7px 10px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .inblock-break.is-break-now { background: rgba(217, 119, 6, 0.14); color: var(--warning); font-weight: 700; }
+    .progress-wrap { margin-top: 12px; }
+    .progress-track { width: 100%; height: 10px; background: var(--track); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.5s ease; }
+    .status-box.break-mode .progress-fill { background: var(--warning); }
+    .status-box.done-mode .progress-fill { background: var(--success); }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 5px; font-variant-numeric: tabular-nums; }
+    .next-up-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; }
+    .canteen-card { background: linear-gradient(135deg, #14213d 0%, #1e3a8a 100%); color: #fff; border: none; }
+    .countdown { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 4px; }
+    .meal-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.16); }
+    .meal-chip { background: rgba(255,255,255,0.12); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .meal-chip.active { background: rgba(255,255,255,0.28); font-weight: 800; }
+    .meal-chip.past { opacity: 0.5; text-decoration: line-through; }
+    .zjazd-banner { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); color: #fff; border: none; position: relative; }
+    .badge-live { position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+
+    .day-divider { display: flex; align-items: center; gap: 10px; margin: 26px 0 12px; color: var(--muted); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+    .day-divider::before, .day-divider::after { content: ""; flex: 1; height: 2px; background: linear-gradient(90deg, transparent, var(--border), transparent); }
+    .day-header { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 10px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--navy); box-shadow: var(--shadow); font-weight: 800; font-size: 15px; text-transform: capitalize; }
+    body.dark .day-header { border-left-color: var(--primary); }
+    .date-chip { background: var(--surface); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+
+    .lesson-row { display: grid; grid-template-columns: 56px 1fr; gap: 10px; margin-bottom: 10px; transition: opacity 0.25s ease; }
+    .lesson-row.is-past { opacity: 0.56; }
+    .lesson-row.is-live .time-col { color: var(--primary); }
+    .time-col { font-size: 13px; font-weight: 800; padding-top: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+    .time-col span { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+    .lesson-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 13px 14px; box-shadow: var(--shadow); }
+    .lesson-card.type-wyklad { background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); border-left: 4px solid #2563eb; }
+    body.dark .lesson-card.type-wyklad { background: linear-gradient(135deg, #131c31 0%, #172554 100%); border-left: 4px solid #3b82f6; }
+    .lesson-card.type-cwiczenia { background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%); border-left: 4px solid #059669; }
+    body.dark .lesson-card.type-cwiczenia { background: linear-gradient(135deg, #131c31 0%, #064e3b 100%); border-left: 4px solid #10b981; }
+    .lesson-card.type-kno { background: linear-gradient(135deg, #f5f3ff 0%, #e0e7ff 100%); border: 1px solid #c4b5fd; border-left: 4px solid #7c3aed; }
+    body.dark .lesson-card.type-kno { background: linear-gradient(135deg, #2e1065 0%, #1e1b4b 100%); border: 1px solid #5b21b6; border-left: 4px solid #a78bfa; }
+    .lesson-card.sub { border-color: var(--warning); box-shadow: 0 0 0 1px var(--warning); }
+    .lesson-card.is-live { border: 2px solid var(--primary) !important; border-left: 5px solid var(--primary) !important; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16), var(--shadow); }
+    body.dark .lesson-card.is-live { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.28), var(--shadow); }
+
+    .lesson-type { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--primary); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .type-cwiczenia .lesson-type { color: #059669; }
+    body.dark .type-cwiczenia .lesson-type { color: #34d399; }
+    .type-kno .lesson-type { color: #7c3aed; }
+    body.dark .type-kno .lesson-type { color: #c4b5fd; }
+
+    .badge-group { display: inline-flex; align-items: center; gap: 5px; }
+    .sub-pill { background: var(--warning); color: #fff; padding: 2px 7px; border-radius: 6px; }
+    .live-pill { display: inline-flex; align-items: center; gap: 5px; background: var(--primary); color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.3px; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulseLive 1.4s ease-in-out infinite; }
+    @keyframes pulseLive { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.75); } }
+
+    .card-live-progress { margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(37, 99, 235, 0.3); }
+    .card-live-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+    .card-live-track { width: 100%; height: 7px; background: var(--track); border-radius: 999px; overflow: hidden; }
+    .card-live-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.5s ease; }
+    .card-live-break { margin-top: 6px; font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .card-live-break.is-break-now { color: var(--warning); font-weight: 700; }
+    .card-live-break:empty { display: none; }
+
+    .lesson-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .lesson-meta { font-size: 12px; color: var(--muted); }
+    .lesson-footer { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.25); font-size: 12px; font-weight: 600; }
+
+    .zjazd-item { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+    .zjazd-num { width: 44px; height: 44px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-weight: 800; font-size: 16px; display: grid; place-items: center; flex-shrink: 0; }
+    .zjazd-item.current { border: 2px solid #ea580c; }
+    .zjazd-item.current .zjazd-num { background: #ffedd5; color: #ea580c; }
+    .search-input, .form-select { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; margin-bottom: 12px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+    .primary-btn { width: 100%; padding: 13px; border-radius: 12px; border: none; background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+    .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .btn-action { text-align: center; padding: 9px; border-radius: 10px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--border); }
+    .btn-mail { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-call { background: var(--surface); color: var(--text); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none; place-items: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: grid; }
+    .modal { background: var(--surface); border-radius: 20px; padding: 20px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+    .sync-bar { font-size: 11px; color: var(--muted); text-align: center; margin-top: 18px; }
+
+    .ios-banner { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 656px; margin: 0 auto; background: var(--navy); color: #f8fafc; border: 1px solid rgba(255,255,255,0.14); border-radius: 16px; padding: 13px 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.35); display: none; align-items: flex-start; gap: 12px; z-index: 40; font-size: 13px; }
+    .ios-banner.visible { display: flex; }
+    .ios-banner-close { background: rgba(255,255,255,0.12); color: #fff; border: none; width: 28px; height: 28px; border-radius: 999px; font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+    @media print { .nav-bar, .toolbar, .sync-bar, .search-input, .ios-banner { display: none !important; } body { background: #fff; color: #000; } .lesson-row.is-past { opacity: 1; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="topbar"><div class="logo-badge">AP</div><h1 id="app-title">Strefa Studenta</h1></div>
+  <div class="subtitle" id="app-subtitle">Studia niestacjonarne</div>
+  <div class="toolbar">
+    <button class="pill-btn" id="btn-profile" onclick="openProfileModal()">🎓 Wybierz kierunek i grupę</button>
+    <button class="pill-btn install-btn" id="btn-install" onclick="handleInstallClick()">📲 Zainstaluj</button>
+    <button class="pill-btn" id="btn-share" onclick="copyShareLink()">🔗 Link dla grupy</button>
+    <button class="pill-btn" onclick="exportICS()">📅 .ics</button>
+    <button class="pill-btn" onclick="window.print()">🖨️ PDF</button>
+    <button class="pill-btn theme-btn" id="btn-dark" onclick="toggleDark()">🌙 Tryb ciemny</button>
+  </div>
+  <nav class="nav-bar">
+    <button class="nav-item active" data-tab="start" onclick="switchTab('start')">Start</button>
+    <button class="nav-item" data-tab="plan" onclick="switchTab('plan')">Plan zajęć</button>
+    <button class="nav-item" data-tab="zjazdy" onclick="switchTab('zjazdy')">Zjazdy</button>
+    <button class="nav-item" data-tab="kontakty" onclick="switchTab('kontakty')">Kontakty</button>
+  </nav>
+  <main id="app-content"></main>
+  <div class="sync-bar" id="sync-status">Inicjalizacja...</div>
+</div>
+
+<!-- Podpowiedź instalacji na ekran główny dla iOS -->
+<div class="ios-banner" id="ios-install-banner">
+  <div style="flex:1;">
+    <div style="font-weight:800;margin-bottom:2px;">Dodaj aplikację na iPhone'a</div>
+    <div style="opacity:.9;">Stuknij ikonę <strong>Udostępnij</strong> (kwadrat ze strzałką w górę), a następnie wybierz <strong>Do ekranu początkowego</strong>.</div>
+  </div>
+  <button class="ios-banner-close" onclick="dismissIosBanner()" aria-label="Zamknij">✕</button>
+</div>
+
+<!-- Okno instrukcji instalacji dla iOS -->
+<div class="modal-backdrop" id="ios-install-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
+    <h2 style="margin-bottom:6px;">Instalacja na iPhonie</h2>
+    <p class="subtitle" id="ios-inapp-warn" style="display:none;color:var(--warning);font-weight:700;">
+      Otwarto link wewnątrz komunikatora. Najpierw otwórz stronę w przeglądarce Safari, inaczej opcja instalacji nie będzie dostępna.
+    </p>
+    <p style="font-size:14px;margin-bottom:10px;">Apple wymaga ręcznego dodania skrótu (zajmuje to 10 sekund):</p>
+    <ol style="font-size:14px;padding-left:20px;margin-bottom:14px;line-height:1.6;">
+      <li>Stuknij ikonę <strong>Udostępnij</strong> (kwadrat ze strzałką w górę; w nowszym Safari ukryta pod <strong>•••</strong> obok paska adresu).</li>
+      <li>Przewiń listę w dół i wybierz <strong>Do ekranu początkowego</strong>.</li>
+      <li>Zostaw włączoną opcję <strong>Otwórz jako aplikację webową</strong> i stuknij <strong>Dodaj</strong>.</li>
+    </ol>
+    <button class="primary-btn" onclick="document.getElementById('ios-install-modal').classList.remove('open')">Rozumiem</button>
+  </div>
+</div>
+
+<!-- Kreator wyboru stopnia, kierunku, roku i grupy -->
+<div class="modal-backdrop" id="profile-modal">
+  <div class="modal">
+    <h2 style="margin-bottom:4px;">Konfiguracja planu</h2>
+    <p class="subtitle">Studia niestacjonarne · Wybierz stopień, kierunek, rok i grupę.</p>
+
+    <label class="form-label">Stopień studiów</label>
+    <select class="form-select" id="sel-stopien" onchange="onStopienChange()"></select>
+
+    <label class="form-label">Kierunek studiów</label>
+    <select class="form-select" id="sel-kierunek" onchange="onKierunekChange()"></select>
+
+    <label class="form-label">Rok studiów</label>
+    <select class="form-select" id="sel-rocznik" onchange="onRocznikChange()"></select>
+
+    <label class="form-label">Grupa dziekańska</label>
+    <select class="form-select" id="sel-grupa"></select>
+
+    <label class="form-label">Grupa językowa (lektorat)</label>
+    <select class="form-select" id="sel-jezyk"></select>
+
+    <button class="primary-btn" onclick="saveProfileFromModal()">Zapisz i pokaż plan</button>
+  </div>
+</div>
+
+<script>
+  const FALLBACK_CONFIG = [
+    {
+      id: "krym-2st-1rok",
+      kierunek: "Kryminologia",
+      wydzial: "Wydział Bezpieczeństwa i Nauk Prawnych",
+      rocznik: "I rok (2026/2027)",
+      grupyWspolne: ["F_C"],
+      grupyDziekanskie: [
+        { kod: "C-1", wzorzec: "C 1" },
+        { kod: "F-1", wzorzec: "F 1" }, { kod: "F-2", wzorzec: "F 2" },
+        { kod: "F-3", wzorzec: "F 3" }, { kod: "F-4", wzorzec: "F 4" }
+      ],
+      grupyJezykowe: [
+        { kod: "ANG1", lektor: "Aleksandra Lewicka" }, { kod: "ANG2", lektor: "Agnieszka Andrzejczyk" },
+        { kod: "ANG3", lektor: "Monika Rożek" }, { kod: "ANG4", lektor: "Tomasz Mazur" },
+        { kod: "NIEM1", lektor: "Karolina Siejbik" }, { kod: "NIEM2", lektor: "Joanna Kempa" }
+      ]
+    },
+    {
+      id: "krym-2st-2rok",
+      kierunek: "Kryminologia",
+      wydzial: "Wydział Bezpieczeństwa i Nauk Prawnych",
+      rocznik: "II rok (2025/2026)",
+      grupyWspolne: ["F_C"],
+      grupyDziekanskie: [
+        { kod: "C-1", wzorzec: "C1" }, { kod: "F-1", wzorzec: "F1" },
+        { kod: "F-2", wzorzec: "F2" }, { kod: "F-3", wzorzec: "F3" }, { kod: "F-4", wzorzec: "F4" }
+      ],
+      grupyJezykowe: []
+    },
+    {
+      id: "bw-2st-1rok",
+      kierunek: "Bezpieczeństwo wewnętrzne",
+      wydzial: "Wydział Bezpieczeństwa i Nauk Prawnych",
+      rocznik: "I rok (2026/2027)",
+      grupyWspolne: ["FC"],
+      grupyDziekanskie: [
+        { kod: "C-1", wzorzec: "C 1" }, { kod: "C-2", wzorzec: "C 2" },
+        { kod: "F-1", wzorzec: "F 1" }, { kod: "F-2", wzorzec: "F 2" },
+        { kod: "F-3", wzorzec: "F 3" }, { kod: "F-4", wzorzec: "F 4" }, { kod: "F-5", wzorzec: "F 5" }
+      ],
+      grupyJezykowe: [
+        { kod: "ANG (gr. C)", lektor: "Tomasz Mazur" }, { kod: "NIEM (gr. C)", lektor: "Karolina Siejbik" },
+        { kod: "ANG1 (gr. F)", lektor: "Tomasz Mazur" }, { kod: "ANG2 (gr. F)", lektor: "Aleksandra Lewicka" },
+        { kod: "ANG3 (gr. F)", lektor: "Monika Rożek" }, { kod: "ANG4 (gr. F)", lektor: "Karolina Siejbik" },
+        { kod: "NIEM (gr. F)", lektor: "Joanna Kempa" }, { kod: "ROS (gr. F)", lektor: "Iwona Czerlunczakiewicz" }
+      ]
+    },
+    {
+      id: "bw-2st-2rok",
+      kierunek: "Bezpieczeństwo wewnętrzne",
+      wydzial: "Wydział Bezpieczeństwa i Nauk Prawnych",
+      rocznik: "II rok (2025/2026)",
+      grupyWspolne: ["cywile"],
+      grupyDziekanskie: [
+        { kod: "C-1", wzorzec: "C 1" }, { kod: "C-2", wzorzec: "C 2" },
+        { kod: "F-1", wzorzec: "F 1" }, { kod: "F-2", wzorzec: "F 2" },
+        { kod: "F-3", wzorzec: "F 3" }, { kod: "F-4", wzorzec: "F 4" }
+      ],
+      grupyJezykowe: [
+        { kod: "ANG A.Andrzejczyk", lektor: "Agnieszka Andrzejczyk" },
+        { kod: "ANG A.Lewicka", lektor: "Aleksandra Lewicka" },
+        { kod: "ANG A.Wojciechowska/M.Rożek", lektor: "Monika Rożek" },
+        { kod: "ANG J.Modrzejewski", lektor: "Jacek Modrzejewski" },
+        { kod: "ANG T.Mazur", lektor: "Tomasz Mazur" },
+        { kod: "NIEM1 K.Siejbik", lektor: "Karolina Siejbik" },
+        { kod: "NIEM2 J.Kempa", lektor: "Joanna Kempa" }
+      ]
+    },
+    {
+      id: "bw-1st-1rok",
+      kierunek: "Bezpieczeństwo wewnętrzne (I st.)",
+      wydzial: "Wydział Bezpieczeństwa i Nauk Prawnych",
+      rocznik: "I rok (2026/2027)",
+      grupyWspolne: ["F+C"],
+      grupyDziekanskie: [{ kod: "C-1", wzorzec: "C1" }, { kod: "F-1", wzorzec: "F1" }],
+      grupyJezykowe: [
+        { kod: "ANG1", lektor: "Agnieszka Andrzejczyk" },
+        { kod: "ANG2", lektor: "Tomasz Mazur" }
+      ]
+    },
+    {
+      id: "bw-1st-2rok",
+      kierunek: "Bezpieczeństwo wewnętrzne (I st.)",
+      wydzial: "Wydział Bezpieczeństwa i Nauk Prawnych",
+      rocznik: "II rok (2025/2026)",
+      grupyWspolne: ["F+C", "wykładowa"],
+      grupyDziekanskie: [{ kod: "C-1", wzorzec: "C1" }, { kod: "F-1", wzorzec: "F1" }],
+      grupyJezykowe: [
+        { kod: "ANG J.Modrzejewski", lektor: "Jacek Modrzejewski" },
+        { kod: "ANG T.Mazur", lektor: "Tomasz Mazur" }
+      ]
+    },
+    {
+      id: "bw-1st-3rok",
+      kierunek: "Bezpieczeństwo wewnętrzne (I st.)",
+      wydzial: "Wydział Bezpieczeństwa i Nauk Prawnych",
+      rocznik: "III rok (2024/2025)",
+      grupyWspolne: ["wykładowa", "wyk."],
+      grupyDziekanskie: [{ kod: "F1+C", wzorzec: "F1+C" }, { kod: "F2+C", wzorzec: "F2+C" }],
+      grupyJezykowe: []
+    }
+  ];
+
+  const KNOWN_LECTURERS = [
+    { match: "andrzejczyk", room: "Biblioteka/328", hours: "Środa · 16:10–16:55", email: "a.andrzejczyk@apol.edu.pl", phone: "47 733 5123" },
+    { match: "burakiewicz", room: "PCAB/221", hours: "Wtorek · 16:10–17:50", email: "j.burakiewicz@apol.edu.pl", phone: "47 733 5489" },
+    { match: "duda", room: "6B/311", hours: "Poniedziałek · 16:00–16:45", email: "e.duda@apol.edu.pl", phone: "47 733 5364" },
+    { match: "foryś", room: "2B/111", hours: "1. i 3. wtorek miesiąca · 16:10–17:50", email: "l.forys@apol.edu.pl", phone: "47 733 5144" },
+    { match: "kamiński", room: "6B/402", hours: "Wtorek · 16:10–16:55", email: "g.kaminski@apol.edu.pl", phone: "47 733 5306" },
+    { match: "kempa", room: "Biblioteka/324", hours: "Poniedziałek · 16:10–16:55", email: "j.kempa@apol.edu.pl", phone: "47 733 5744" },
+    { match: "kupis", room: "2B/309", hours: "1. i 3. środa miesiąca · 16:10–17:40", email: "p.kupis@apol.edu.pl", phone: "47 733 5651" },
+    { match: "kusiak", room: "PCAB/216", hours: "Wtorek · 16:00–17:50", email: "r.kusiak@apol.edu.pl", phone: "47 733 5236" },
+    { match: "lewicka", room: "Biblioteka/312", hours: "Poniedziałek · 16:10–16:55", email: "a.lewicka@apol.edu.pl", phone: "47 733 5982" },
+    { match: "nosarzewski", room: "2B/302", hours: "1. i 3. wtorek miesiąca · 16:10–17:40", email: "s.nosarzewski@apol.edu.pl", phone: "47 733 5262" },
+    { match: "pogorzelski", room: "6B/404", hours: "1. i 3. wtorek miesiąca · 16:10–17:50", email: "a.pogorzelski@apol.edu.pl", phone: "47 733 5371" },
+    { match: "pomierski", room: "6B/423", hours: "Czwartek · 16:10–16:55", email: "a.pomierski@apol.edu.pl", phone: "47 733 5167" },
+    { match: "sawicki", room: "Hala sportowa/23", hours: "1. i 3. poniedziałek miesiąca · 16:00–18:00", email: "s.sawicki@apol.edu.pl", phone: "47 733 5438" },
+    { match: "siejbik", room: "Biblioteka/324", hours: "Środa · 16:10–16:55", email: "k.siejbik@apol.edu.pl", phone: "47 733 5735" },
+    { match: "sikora", room: "6B/413", hours: "1. i 3. wtorek miesiąca · 16:10–17:50", email: "jaroslaw.sikora@apol.edu.pl", phone: "47 733 5397" },
+    { match: "stępień", room: "6B/314", hours: "2. i 4. środa miesiąca · 16:10–17:55", email: "k.stepien@apol.edu.pl", phone: "47 733 5531" },
+    { match: "truchan", room: "6B/425", hours: "Do uzgodnienia", email: "j.truchan@apol.edu.pl", phone: "" },
+    { match: "tyburska", room: "6B/425", hours: "Do uzgodnienia", email: "a.tyburska@apol.edu.pl", phone: "664 909 506" },
+    { match: "wiatr", room: "Nie podano", hours: "Do uzgodnienia", email: "m.wiatr@apol.edu.pl", phone: "" }
+  ];
+
+  /* Przerwy między godzinami lekcyjnymi APol (po 7. godz. przerwa trwa 5 min) */
+  const BELL_BREAKS = [
+    { start: "08:45", end: "08:55" },
+    { start: "09:40", end: "09:50" },
+    { start: "10:35", end: "10:45" },
+    { start: "11:30", end: "11:40" },
+    { start: "12:25", end: "12:35" },
+    { start: "13:20", end: "13:30" },
+    { start: "14:15", end: "14:20" },
+    { start: "15:05", end: "15:15" },
+    { start: "16:00", end: "16:10" },
+    { start: "16:55", end: "17:05" },
+    { start: "17:50", end: "18:00" },
+    { start: "18:45", end: "18:55" },
+    { start: "19:40", end: "19:50" }
+  ];
+
+  let profilesConfig = FALLBACK_CONFIG;
+  let userSel = { profileId: "krym-2st-1rok", grupa: "F-4", jezyk: "NIEM1" };
+  let allClasses = [];
+  let currentTab = "start";
+  let selectedZjazdIndex = null;
+  let deferredInstallPrompt = null;
+  let lastLiveKey = "";
+
+  const norm = s => (s || "").toUpperCase().replace(/[_\-]+/g, " ").replace(/\s+/g, " ").trim();
+  const isKNO = c => /kno|online/i.test(`${c.typ || ""} ${c.sala || ""} ${c.przedmiot || ""}`);
+  const getCardClass = c => isKNO(c) ? "type-kno" : (/wykład/i.test(c.typ || "") ? "type-wyklad" : "type-cwiczenia");
+  const getLocalIso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const toDayMs = (t, baseDate) => { const [h, m] = t.split(":").map(Number); return new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), h, m, 0).getTime(); };
+  const toTodayMs = (t, now) => toDayMs(t, now);
+  const fmtShort = iso => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+
+  const getDegreeCode = p => String(p.stopien || (/-1st-/i.test(p.id) ? "1" : "2"));
+  const getDegreeOptionLabel = code => code === "1" ? "I stopień (licencjackie)" : "II stopień (magisterskie)";
+  const getDegreeBadge = code => code === "1" ? "I st." : "II st.";
+  const getDegreeHeader = code => code === "1" ? "Studia I stopnia" : "Studia II stopnia";
+  const cleanKierunek = name => (name || "").replace(/\s*\((I|II)\s*st\.?\)\s*/gi, "").trim();
+
+  const isIOSDevice = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isInAppBrowser = () => /FBAN|FBAV|Instagram|WhatsApp|Messenger/i.test(navigator.userAgent);
+
+  function fmtDur(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return h > 0 ? `${h} godz. ${String(m).padStart(2, "0")} min ${String(sec).padStart(2, "0")} s` : `${m} min ${String(sec).padStart(2, "0")} s`;
+  }
+
+  function fmtClock(ms) {
+    const rem = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(rem / 3600), m = Math.floor((rem % 3600) / 60), s = rem % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function fmtDay(iso) {
+    const d = new Date(iso + "T12:00:00");
+    const days = ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"];
+    const months = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
+    return { day: days[d.getDay()], full: `${d.getDate()} ${months[d.getMonth()]}` };
+  }
+
+  function getActiveProfile() {
+    return profilesConfig.find(p => p.id === userSel.profileId) || profilesConfig[0];
+  }
+
+  function getInBlockBreakInfo(blockStartMs, blockEndMs, now = new Date()) {
+    const nowMs = now.getTime();
+    const inner = BELL_BREAKS
+      .map(b => ({ start: b.start, end: b.end, sMs: toDayMs(b.start, now), eMs: toDayMs(b.end, now) }))
+      .filter(b => b.sMs > blockStartMs && b.eMs < blockEndMs);
+    if (!inner.length) return null;
+
+    const active = inner.find(b => nowMs >= b.sMs && nowMs < b.eMs);
+    if (active) return { type: "during", start: active.start, end: active.end, remMs: active.eMs - nowMs };
+
+    const next = inner.find(b => b.sMs > nowMs);
+    if (next) return { type: "upcoming", start: next.start, end: next.end, inMs: next.sMs - nowMs };
+
+    return null;
+  }
+
+  function formatCardBreakText(brk) {
+    if (!brk) return "";
+    if (brk.type === "during") return `☕ Trwa przerwa (${brk.start}–${brk.end}) · powrót za ${fmtDur(brk.remMs)}`;
+    return `☕ Najbliższa przerwa: ${brk.start}–${brk.end} (za ${fmtDur(brk.inMs)})`;
+  }
+
+  function getLessonState(c, now = new Date()) {
+    if (c.data !== getLocalIso(now)) return { state: "normal" };
+    const nowMs = now.getTime();
+    const startMs = toDayMs(c.od, now);
+    const endMs = toDayMs(c.do, now);
+    if (nowMs >= startMs && nowMs < endMs) {
+      return {
+        state: "live",
+        pct: Math.min(100, Math.max(0, ((nowMs - startMs) / (endMs - startMs)) * 100)),
+        remMs: endMs - nowMs,
+        startMs,
+        endMs,
+        breakInfo: getInBlockBreakInfo(startMs, endMs, now)
+      };
+    }
+    if (nowMs >= endMs) return { state: "past" };
+    return { state: "upcoming" };
+  }
+
+  function getLiveKey(classes, now = new Date()) {
+    const todayIso = getLocalIso(now);
+    const nowMs = now.getTime();
+    return classes
+      .filter(c => c.data === todayIso)
+      .map(c => {
+        const s = toDayMs(c.od, now), e = toDayMs(c.do, now);
+        return nowMs >= e ? "P" : (nowMs >= s ? "L" : "U");
+      })
+      .join("");
+  }
+
+  /* --- STATYSTYKI (GOATCOUNTER) --- */
+  function sendStatEvent(eventName, title) {
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (window.goatcounter && typeof window.goatcounter.count === "function") {
+        clearInterval(timer);
+        window.goatcounter.count({ path: eventName, title: title, event: true });
+      } else if (++tries > 20) {
+        clearInterval(timer);
+      }
+    }, 500);
+  }
+
+  function trackUsage(includeMode = false) {
+    const prof = getActiveProfile();
+    sendStatEvent(
+      `profil-${prof.id}`,
+      `${cleanKierunek(prof.kierunek)} (${getDegreeBadge(getDegreeCode(prof))}) - ${prof.rocznik}`
+    );
+    if (includeMode) {
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      sendStatEvent(
+        isStandalone ? "tryb-pwa" : "tryb-przegladarka",
+        isStandalone ? "Aplikacja PWA" : "Przeglądarka"
+      );
+    }
+  }
+
+  function setupPWA() {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    const installBtn = document.getElementById("btn-install");
+
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn) installBtn.style.display = "inline-flex";
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      if (installBtn) installBtn.style.display = "none";
+    });
+
+    if (isIOSDevice() && !isStandalone) {
+      if (installBtn) installBtn.style.display = "inline-flex";
+      if (localStorage.getItem("sk_ios_banner_closed") !== "1") {
+        document.getElementById("ios-install-banner")?.classList.add("visible");
+      }
+    }
+  }
+
+  async function handleInstallClick() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      const btn = document.getElementById("btn-install");
+      if (btn) btn.style.display = "none";
+      return;
+    }
+    if (isIOSDevice()) {
+      const warn = document.getElementById("ios-inapp-warn");
+      if (warn) warn.style.display = isInAppBrowser() ? "block" : "none";
+      document.getElementById("ios-install-modal")?.classList.add("open");
+    }
+  }
+
+  function dismissIosBanner() {
+    localStorage.setItem("sk_ios_banner_closed", "1");
+    document.getElementById("ios-install-banner")?.classList.remove("visible");
+  }
+
+  function applyTheme(isDark) {
+    document.body.classList.toggle("dark", isDark);
+    localStorage.setItem("sk_dark", isDark ? "1" : "0");
+    const btn = document.getElementById("btn-dark");
+    if (btn) btn.innerHTML = isDark ? "☀️ Tryb jasny" : "🌙 Tryb ciemny";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", isDark ? "#0b1120" : "#f1f5f9");
+  }
+  const toggleDark = () => applyTheme(!document.body.classList.contains("dark"));
+
+  /* --- KREATOR WYBORU PROFILU --- */
+  function openProfileModal() {
+    const prof = getActiveProfile();
+    const activeDeg = getDegreeCode(prof);
+    const availableDegrees = [...new Set(profilesConfig.map(getDegreeCode))].sort();
+    const selS = document.getElementById("sel-stopien");
+    selS.innerHTML = availableDegrees.map(deg => `<option value="${deg}" ${deg === activeDeg ? "selected" : ""}>${getDegreeOptionLabel(deg)}</option>`).join("");
+    onStopienChange(prof);
+    document.getElementById("profile-modal").classList.add("open");
+  }
+
+  function onStopienChange(prefProf = null) {
+    const deg = document.getElementById("sel-stopien").value;
+    const byDegree = profilesConfig.filter(p => getDegreeCode(p) === deg);
+    const kierunki = [...new Set(byDegree.map(p => cleanKierunek(p.kierunek)))];
+    const targetK = prefProf ? cleanKierunek(prefProf.kierunek) : kierunki[0];
+    const selK = document.getElementById("sel-kierunek");
+    selK.innerHTML = kierunki.map(k => `<option value="${k}" ${k === targetK ? "selected" : ""}>${k}</option>`).join("");
+    onKierunekChange(prefProf);
+  }
+
+  function onKierunekChange(prefProf = null) {
+    const deg = document.getElementById("sel-stopien").value;
+    const k = document.getElementById("sel-kierunek").value;
+    const matching = profilesConfig.filter(p => getDegreeCode(p) === deg && cleanKierunek(p.kierunek) === k);
+    const selR = document.getElementById("sel-rocznik");
+    const targetId = prefProf ? prefProf.id : (matching[0] && matching[0].id);
+    selR.innerHTML = matching.map(p => `<option value="${p.id}" ${p.id === targetId ? "selected" : ""}>${p.rocznik}</option>`).join("");
+    onRocznikChange();
+  }
+
+  function onRocznikChange() {
+    const pId = document.getElementById("sel-rocznik").value;
+    const prof = profilesConfig.find(p => p.id === pId) || profilesConfig[0];
+    const selG = document.getElementById("sel-grupa");
+    const groups = prof.grupyDziekanskie || [];
+    selG.innerHTML = groups.length
+      ? groups.map(g => `<option value="${g.kod}" ${g.kod === userSel.grupa ? "selected" : ""}>Grupa ${g.kod}</option>`).join("")
+      : `<option value="">Wszystkie grupy</option>`;
+
+    const selJ = document.getElementById("sel-jezyk");
+    const langs = prof.grupyJezykowe || [];
+    selJ.innerHTML = langs.length
+      ? langs.map(l => `<option value="${l.kod}" ${l.kod === userSel.jezyk ? "selected" : ""}>${l.kod}${l.lektor ? ` — ${l.lektor}` : ""}</option>`).join("")
+      : `<option value="">Brak lektoratów</option>`;
+  }
+
+  async function saveProfileFromModal() {
+    userSel = {
+      profileId: document.getElementById("sel-rocznik").value,
+      grupa: document.getElementById("sel-grupa").value,
+      jezyk: document.getElementById("sel-jezyk").value
+    };
+    localStorage.setItem("sk_user_sel", JSON.stringify(userSel));
+    selectedZjazdIndex = null;
+    document.getElementById("profile-modal").classList.remove("open");
+    updateHeaderUI();
+    trackUsage(false);
+    await loadScheduleData();
+  }
+
+  function copyShareLink() {
+    const url = new URL(window.location.origin + window.location.pathname);
+    url.searchParams.set("p", userSel.profileId);
+    if (userSel.grupa) url.searchParams.set("g", userSel.grupa);
+    if (userSel.jezyk) url.searchParams.set("l", userSel.jezyk);
+    navigator.clipboard?.writeText(url.toString());
+    const btn = document.getElementById("btn-share");
+    btn.textContent = "✅ Skopiowano link!";
+    setTimeout(() => { btn.textContent = "🔗 Link dla grupy"; }, 2500);
+  }
+
+  function updateHeaderUI() {
+    const prof = getActiveProfile();
+    const deg = getDegreeCode(prof);
+    const kName = cleanKierunek(prof.kierunek);
+    document.title = `Strefa: ${kName} (${getDegreeBadge(deg)})`;
+    document.getElementById("app-title").textContent = `Strefa: ${kName}`;
+    document.getElementById("app-subtitle").textContent = `${getDegreeHeader(deg)} · niestacjonarne · ${prof.rocznik}${userSel.grupa ? ` · Grupa ${userSel.grupa}` : ""}`;
+    document.getElementById("btn-profile").textContent = `🎓 ${kName} · ${getDegreeBadge(deg)} (${userSel.grupa || "All"} / ${userSel.jezyk || "—"})`;
+  }
+
+  /* --- FILTROWANIE I GRUPOWANIE ZJAZDÓW --- */
+  function getFiltered() {
+    const prof = getActiveProfile();
+    const gObj = (prof.grupyDziekanskie || []).find(g => g.kod === userSel.grupa);
+    const lObj = (prof.grupyJezykowe || []).find(l => l.kod === userSel.jezyk);
+    const targetWzorzec = gObj ? norm(gObj.wzorzec) : "";
+    const otherWzorce = (prof.grupyDziekanskie || []).filter(g => g.kod !== userSel.grupa).map(g => norm(g.wzorzec));
+    const sharedWzorce = (prof.grupyWspolne || []).map(norm);
+
+    return allClasses.filter(c => {
+      const gNorm = norm(c.grupa);
+      const isLang = /język/i.test(`${c.typ || ""} ${c.przedmiot || ""}`);
+      if (isLang) {
+        if (!userSel.jezyk) return true;
+        if (lObj && lObj.wzorzec) return gNorm.includes(norm(lObj.wzorzec));
+
+        const langDiv = lObj && (lObj.kod.match(/\(gr\.\s*([CF])\)/i) || [])[1]?.toUpperCase();
+        if (langDiv === "F" && /\bZZBC\b|\bGR\s*C\b/.test(gNorm)) return false;
+        if (langDiv === "C" && /\bZZBF\b|\bGR\s*F\b/.test(gNorm)) return false;
+
+        const baseCode = norm((lObj ? lObj.kod : userSel.jezyk).replace(/\(.*?\)/g, ""));
+        const matchTeacher = lObj && lObj.lektor && (c.dydaktyk || "").includes(lObj.lektor);
+        const matchCode = baseCode && new RegExp(`(?:^|\\s)${baseCode.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|\\s)`).test(gNorm);
+        return matchTeacher || matchCode;
+      }
+      if (!targetWzorzec) return true;
+      if (gNorm.includes(targetWzorzec)) return true;
+      if (sharedWzorce.some(sw => gNorm.includes(sw))) return true;
+      if (otherWzorce.some(ow => ow && gNorm.includes(ow))) return false;
+      if (/(?:^|[^A-Z])[FC]\s*\d+\b/.test(gNorm)) return false;
+      return true;
+    });
+  }
+
+  function groupZjazdy(classes) {
+    const byDate = {};
+    classes.forEach(c => { (byDate[c.data] = byDate[c.data] || []).push(c); });
+    const dates = Object.keys(byDate).filter(d => byDate[d].some(c => !isKNO(c))).sort();
+    const res = [];
+    for (const d of dates) {
+      const items = byDate[d].sort((a, b) => a.od.localeCompare(b.od));
+      const last = res[res.length - 1];
+      if (!last || Math.round((new Date(d + "T12:00:00") - new Date(last.dates[last.dates.length - 1] + "T12:00:00")) / 86400000) > 2) {
+        res.push({ dates: [d], items: [...items] });
+      } else {
+        last.dates.push(d);
+        last.items.push(...items);
+      }
+    }
+    return res;
+  }
+
+  /* --- WIDŻETY NA ŻYWO I STOŁÓWKA --- */
+  function getMealsForDay(dayOfWeek) {
+    if (dayOfWeek === 0) {
+      return [
+        { name: "Śniadanie", start: "07:30", end: "08:30" },
+        { name: "Obiad", start: "13:00", end: "14:30" }
+      ];
+    }
+    if (dayOfWeek === 6) {
+      return [
+        { name: "Śniadanie", start: "06:30", end: "08:00" },
+        { name: "Obiad", start: "12:15", end: "15:00" },
+        { name: "Kolacja", start: "18:00", end: "19:30" }
+      ];
+    }
+    return [
+      { name: "Śniadanie", start: "06:30", end: "08:00" },
+      { name: "Obiad", start: "12:15", end: "15:00" }
+    ];
+  }
+
+  function buildCanteenHtml(zjazdy = []) {
+    const now = new Date();
+    const nowMs = now.getTime();
+    const meals = getMealsForDay(now.getDay());
+
+    const active = meals.find(m => nowMs >= toDayMs(m.start, now) && nowMs < toDayMs(m.end, now));
+    const next = !active ? meals.find(m => nowMs < toDayMs(m.start, now)) : null;
+
+    let mainHtml = "";
+    if (active) {
+      const endMs = toDayMs(active.end, now);
+      mainHtml = `
+        <div style="font-weight:800;font-size:17px;">${active.name}</div>
+        <div style="font-size:13px;opacity:.85;">Dzisiaj · ${active.start}–${active.end}</div>
+        <div style="font-size:12px;opacity:.85;margin-top:8px;">Wydawanie trwa · do końca</div>
+        <div class="countdown">${fmtClock(endMs - nowMs)}</div>`;
+    } else if (next) {
+      const startMs = toDayMs(next.start, now);
+      mainHtml = `
+        <div style="font-weight:800;font-size:17px;">Najbliższy posiłek: ${next.name}</div>
+        <div style="font-size:13px;opacity:.85;">Dzisiaj · ${next.start}–${next.end}</div>
+        <div style="font-size:12px;opacity:.85;margin-top:8px;">Do rozpoczęcia wydawania</div>
+        <div class="countdown">${fmtClock(startMs - nowMs)}</div>`;
+    } else {
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const tomorrowIso = getLocalIso(tomorrow);
+      const isTomorrowZjazd = zjazdy.some(z => z.dates.includes(tomorrowIso));
+      if (isTomorrowZjazd) {
+        const nextDayMeal = getMealsForDay(tomorrow.getDay())[0];
+        const startMs = toDayMs(nextDayMeal.start, tomorrow);
+        mainHtml = `
+          <div style="font-weight:800;font-size:17px;">Najbliższy posiłek: ${nextDayMeal.name} (jutro)</div>
+          <div style="font-size:13px;opacity:.85;">Jutro · ${nextDayMeal.start}–${nextDayMeal.end}</div>
+          <div style="font-size:12px;opacity:.85;margin-top:8px;">Do rozpoczęcia wydawania</div>
+          <div class="countdown">${fmtClock(startMs - nowMs)}</div>`;
+      } else {
+        mainHtml = `
+          <div style="font-weight:800;font-size:17px;">Stołówka</div>
+          <div style="font-size:13px;opacity:.85;margin-top:4px;">Wszystkie dzisiejsze posiłki zostały już wydane.</div>`;
+      }
+    }
+
+    const chipsHtml = meals.map(m => {
+      const sMs = toDayMs(m.start, now), eMs = toDayMs(m.end, now);
+      const cls = nowMs >= eMs ? "past" : ((active === m || next === m) ? "active" : "");
+      return `<span class="meal-chip ${cls}">${m.name} ${m.start}–${m.end}</span>`;
+    }).join("");
+
+    return `${mainHtml}<div class="meal-list">${chipsHtml}</div>`;
+  }
+
+  function buildLiveHtml(classes) {
+    const now = new Date(), nowMs = now.getTime();
+    const today = classes.filter(c => c.data === getLocalIso(now)).sort((a, b) => a.od.localeCompare(b.od));
+    if (!today.length) return "";
+
+    const curIdx = today.findIndex(c => nowMs >= toTodayMs(c.od, now) && nowMs < toTodayMs(c.do, now));
+    if (curIdx !== -1) {
+      const cur = today[curIdx], next = today[curIdx + 1];
+      const s = toTodayMs(cur.od, now), e = toTodayMs(cur.do, now);
+      const pct = Math.min(100, Math.max(0, ((nowMs - s) / (e - s)) * 100));
+      const brk = getInBlockBreakInfo(s, e, now);
+      const isBreakNow = brk && brk.type === "during";
+      const breakBanner = brk
+        ? (isBreakNow
+            ? `<div class="inblock-break is-break-now">☕ Przerwa śródblokowa (${brk.start}–${brk.end}) · do końca bloku: <strong>${fmtDur(e - nowMs)}</strong></div>`
+            : `<div class="inblock-break">☕ Najbliższa przerwa: <strong>${brk.start}–${brk.end}</strong> (za ${fmtDur(brk.inMs)})</div>`)
+        : "";
+      return `
+        <div class="status-box ${isBreakNow ? "break-mode" : ""}">
+          <div class="status-header">
+            <span class="status-tag">${isBreakNow ? "Przerwa w trakcie bloku" : "Trwają zajęcia"}</span>
+            <span class="status-timer">${isBreakNow ? `Powrót za: ${fmtDur(brk.remMs)}` : `Pozostało: ${fmtDur(e - nowMs)}`}</span>
+          </div>
+          <div class="status-main-title">${cur.przedmiot}</div>
+          <div class="lesson-meta">${cur.typ} · Sala ${cur.sala} · ${cur.dydaktyk}</div>
+          ${breakBanner}
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill" style="width:${pct.toFixed(2)}%"></div></div>
+            <div class="progress-labels"><span>${cur.od}</span><span>${Math.round(pct)}%</span><span>${cur.do}</span></div>
+          </div>
+          <div class="next-up-box">${next ? `<span style="color:var(--muted);font-weight:700;">Potem (${next.od}–${next.do}):</span> <strong>${next.przedmiot}</strong> · Sala ${next.sala}` : `<span style="color:var(--muted);">To ostatnie zajęcia dzisiaj.</span>`}</div>
+        </div>`;
+    }
+
+    const nextIdx = today.findIndex(c => toTodayMs(c.od, now) > nowMs);
+    if (nextIdx !== -1) {
+      const next = today[nextIdx], prev = nextIdx > 0 ? today[nextIdx - 1] : null;
+      const ns = toTodayMs(next.od, now);
+      if (prev) {
+        const bs = toTodayMs(prev.do, now);
+        const pct = Math.min(100, Math.max(0, ((nowMs - bs) / (ns - bs)) * 100));
+        const label = Math.round((ns - bs) / 60000) > 25 ? "Okienko" : "Przerwa";
+        return `
+          <div class="status-box break-mode">
+            <div class="status-header"><span class="status-tag">${label}</span><span class="status-timer">Do zajęć: ${fmtDur(ns - nowMs)}</span></div>
+            <div class="status-main-title">Potem: ${next.przedmiot}</div>
+            <div class="lesson-meta">${next.od}–${next.do} · Sala ${next.sala} · ${next.dydaktyk}</div>
+            <div class="progress-wrap">
+              <div class="progress-track"><div class="progress-fill" style="width:${pct.toFixed(2)}%"></div></div>
+              <div class="progress-labels"><span>${prev.do}</span><span>${Math.round(pct)}%</span><span>${next.od}</span></div>
+            </div>
+          </div>`;
+      }
+      return `<div class="status-box break-mode"><div class="status-header"><span class="status-tag">Przed zajęciami</span><span class="status-timer">Start za: ${fmtDur(ns - nowMs)}</span></div><div class="status-main-title">Pierwsze zajęcia: ${next.przedmiot}</div><div class="lesson-meta">${next.od}–${next.do} · Sala ${next.sala}</div></div>`;
+    }
+
+    return `<div class="status-box done-mode"><div class="status-header"><span class="status-tag">Zakończono na dziś</span><span class="status-timer">Koniec o ${today[today.length - 1].do}</span></div><div class="status-main-title">Wszystkie dzisiejsze zajęcia za Tobą</div><div class="progress-wrap"><div class="progress-track"><div class="progress-fill" style="width:100%"></div></div></div></div>`;
+  }
+
+  function updateLiveTick() {
+    const now = new Date();
+    const classes = getFiltered();
+    const currentKey = getLiveKey(classes, now);
+
+    if (currentKey !== lastLiveKey && (currentTab === "start" || currentTab === "plan")) {
+      lastLiveKey = currentKey;
+      render();
+      return;
+    }
+
+    if (currentTab === "start") {
+      const zjazdy = groupZjazdy(classes);
+      const l = document.getElementById("live-status-widget"), c = document.getElementById("canteen-widget");
+      if (l) l.innerHTML = buildLiveHtml(classes);
+      if (c) c.innerHTML = buildCanteenHtml(zjazdy);
+    }
+
+    if (currentTab === "start" || currentTab === "plan") {
+      const nowMs = now.getTime();
+      document.querySelectorAll(".card-live-progress").forEach(el => {
+        const s = Number(el.dataset.start), e = Number(el.dataset.end);
+        const pct = Math.min(100, Math.max(0, ((nowMs - s) / (e - s)) * 100));
+        const fill = el.querySelector(".card-live-fill");
+        const pctEl = el.querySelector(".card-live-pct");
+        const remEl = el.querySelector(".card-live-rem");
+        const brkEl = el.querySelector(".card-live-break");
+        if (fill) fill.style.width = `${pct.toFixed(2)}%`;
+        if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
+        if (remEl) remEl.textContent = `Pozostało: ${fmtDur(e - nowMs)}`;
+        if (brkEl) {
+          const brk = getInBlockBreakInfo(s, e, now);
+          brkEl.classList.toggle("is-break-now", brk?.type === "during");
+          brkEl.textContent = formatCardBreakText(brk);
+        }
+      });
+    }
+  }
+
+  /* --- RENDEROWANIE WIDOKÓW --- */
+  const renderCard = c => {
+    const st = getLessonState(c);
+    const isLive = st.state === "live";
+    const isPast = st.state === "past";
+    const badges = [
+      isLive ? '<span class="live-pill"><span class="live-dot"></span>TRWAJĄ</span>' : "",
+      c.status === "zastępstwo" ? '<span class="sub-pill">ZASTĘPSTWO</span>' : ""
+    ].filter(Boolean).join("");
+    const liveProgress = isLive ? `
+      <div class="card-live-progress" data-start="${st.startMs}" data-end="${st.endMs}">
+        <div class="card-live-meta">
+          <span class="card-live-rem">Pozostało: ${fmtDur(st.remMs)}</span>
+          <span class="card-live-pct">${Math.round(st.pct)}%</span>
+        </div>
+        <div class="card-live-track"><div class="card-live-fill" style="width:${st.pct.toFixed(2)}%"></div></div>
+        <div class="card-live-break ${st.breakInfo?.type === "during" ? "is-break-now" : ""}">${formatCardBreakText(st.breakInfo)}</div>
+      </div>` : "";
+
+    return `
+      <div class="lesson-row ${isLive ? "is-live" : ""} ${isPast ? "is-past" : ""}">
+        <div class="time-col">${c.od}<span>${c.do}</span></div>
+        <div class="lesson-card ${getCardClass(c)} ${c.status === "zastępstwo" ? "sub" : ""} ${isLive ? "is-live" : ""}">
+          <div class="lesson-type">
+            <span>${c.typ || "ZAJĘCIA"}</span>
+            <span class="badge-group">${badges}</span>
+          </div>
+          <div class="lesson-title">${c.przedmiot}</div>
+          <div class="lesson-meta">${c.godziny} godz. dyd. · ${c.dydaktyk}</div>
+          ${liveProgress}
+          <div class="lesson-footer"><span>Sala · ${c.sala}</span><span style="color:var(--muted)">${c.grupa}</span></div>
+        </div>
+      </div>`;
+  };
+
+  function renderDays(z) {
+    return z.dates.map((d, idx) => `
+      ${idx > 0 ? `<div class="day-divider">Kolejny dzień zjazdu</div>` : ""}
+      <div class="day-header">
+        <span>📅 ${fmtDay(d).day}</span>
+        <span class="date-chip" style="background:var(--primary-soft);color:var(--primary);border:none;">${fmtDay(d).full}</span>
+      </div>
+      ${z.items.filter(i => i.data === d).map(renderCard).join("")}
+    `).join("");
+  }
+
+  function renderStart(classes, zjazdy) {
+    const prof = getActiveProfile();
+    const deg = getDegreeCode(prof);
+    const kName = cleanKierunek(prof.kierunek);
+    const todayIso = getLocalIso();
+    const isZjazdToday = zjazdy.some(z => z.dates.includes(todayIso));
+
+    let idx = zjazdy.findIndex(z => z.dates[z.dates.length - 1] >= todayIso);
+    if (idx === -1) idx = zjazdy.length - 1;
+    const z = zjazdy[idx];
+
+    const liveHtml = isZjazdToday ? `
+      <div class="section-title">Co mam teraz i co potem?</div>
+      <div id="live-status-widget">${buildLiveHtml(classes)}</div>
+      <div class="section-title">Stołówka</div>
+      <div class="card canteen-card" id="canteen-widget">${buildCanteenHtml(zjazdy)}</div>
+    ` : "";
+
+    const zHtml = z ? `
+      ${isZjazdToday
+        ? `<div class="section-title">Plan zjazdu (${idx + 1} z ${zjazdy.length})</div>`
+        : `<div class="section-title">Twój kolejny zjazd</div>
+           <div class="card zjazd-banner">
+             <span class="badge-live">NADCHODZĄCY</span>
+             <div style="font-size:11px;opacity:.85;font-weight:700;">ZJAZD ${idx + 1} Z ${zjazdy.length}</div>
+             <div style="font-size:22px;font-weight:800;margin:4px 0;">${fmtShort(z.dates[0])} – ${fmtShort(z.dates[z.dates.length - 1])}</div>
+             <div style="font-size:12px;opacity:.9;">${z.items.length} wpisów w planie</div>
+           </div>`}
+      ${renderDays(z)}
+    ` : `<div class="card">Brak zajęć w planie dla wybranej grupy.</div>`;
+
+    return `
+      <div class="card faculty-card"><div class="crest">🛡️</div><div><div style="font-weight:800;font-size:15px;">${prof.wydzial || "Akademia Policji w Szczytnie"}</div><div class="lesson-meta">Kierunek: ${kName} · ${getDegreeHeader(deg)} (niestacjonarne) · ${prof.rocznik}</div></div></div>
+      ${liveHtml}
+      ${zHtml}`;
+  }
+
+  function renderPlan(zjazdy) {
+    if (!zjazdy.length) return `<div class="card">Brak zjazdów do wyświetlenia.</div>`;
+    const idx = selectedZjazdIndex !== null ? selectedZjazdIndex : 0;
+    const z = zjazdy[idx] || zjazdy[0];
+    return `
+      <select class="search-input" onchange="selectedZjazdIndex=Number(this.value);render();">
+        ${zjazdy.map((zj, i) => `<option value="${i}" ${i === idx ? "selected" : ""}>Zjazd ${String(i + 1).padStart(2, "0")} (${fmtShort(zj.dates[0])}–${fmtShort(zj.dates[zj.dates.length - 1])})</option>`).join("")}
+      </select>
+      ${renderDays(z)}`;
+  }
+
+  function renderZjazdy(zjazdy) {
+    const todayIso = getLocalIso();
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h2>Twoje zjazdy</h2><span class="date-chip">${zjazdy.length} zjazdów</span></div>
+      ${zjazdy.map((z, i) => {
+        const isNow = z.dates.includes(todayIso), isPast = z.dates[z.dates.length - 1] < todayIso;
+        return `<div class="card zjazd-item ${isNow ? "current" : ""}" onclick="selectedZjazdIndex=${i};switchTab('plan');"><div class="zjazd-num">${String(i + 1).padStart(2, "0")}</div><div style="flex:1;"><div style="font-weight:800;font-size:16px;">${fmtShort(z.dates[0])}–${fmtShort(z.dates[z.dates.length - 1])}</div><div class="lesson-meta">${z.dates[0].slice(0, 4)} · ${z.items.length} wpisów · ${isNow ? "W TRAKCIE" : (isPast ? "miniony" : "nadchodzący")}</div></div><div style="color:var(--muted);">↗</div></div>`;
+      }).join("")}`;
+  }
+
+  function buildLecturersList(classes) {
+    const map = {};
+    classes.forEach(c => {
+      const name = (c.dydaktyk || "").trim();
+      if (!name) return;
+      if (!map[name]) map[name] = { name, subjects: new Set() };
+      map[name].subjects.add(c.przedmiot);
+    });
+    return Object.values(map).sort((a, b) => a.name.localeCompare(b.name, "pl")).map(item => {
+      const info = KNOWN_LECTURERS.find(k => item.name.toLowerCase().includes(k.match)) || {};
+      return {
+        name: item.name,
+        subject: [...item.subjects].join(" · "),
+        room: info.room || "",
+        hours: info.hours || "",
+        email: info.email || "",
+        phone: info.phone || ""
+      };
+    });
+  }
+
+  function buildContactsHtml(classes, q = "") {
+    const list = buildLecturersList(classes).filter(l => (l.name + " " + l.subject).toLowerCase().includes(q.toLowerCase()));
+    if (!list.length) return `<div class="card">Brak prowadzących pasujących do wyszukiwania.</div>`;
+    return list.map(l => `
+      <div class="card">
+        <div style="font-weight:800;font-size:16px;">${l.name}</div>
+        <div class="lesson-meta" style="margin-bottom:8px;">${l.subject}</div>
+        ${l.hours ? `<div style="font-size:13px;"><strong>Gabinet:</strong> ${l.room || "—"} · <strong>Dyżur:</strong> ${l.hours}</div><div style="font-size:13px;"><strong>E-mail:</strong> ${l.email}${l.phone ? ` · <strong>Tel:</strong> ${l.phone}` : ""}</div><div class="contact-grid">${l.email ? `<a class="btn-action btn-mail" href="mailto:${l.email}">Napisz e-mail</a>` : ""}${l.phone ? `<a class="btn-action btn-call" href="tel:${l.phone.replace(/\s+/g, "")}">Zadzwoń</a>` : ""}</div>` : `<div class="lesson-meta">Brak szczegółów dyżuru w bazie kontaktów.</div>`}
+      </div>`).join("");
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    render();
+  }
+
+  function exportICS() {
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Strefa Studenta//PL"];
+    getFiltered().forEach((c, i) => {
+      lines.push("BEGIN:VEVENT", `UID:apol-${i}-${c.data}@plan`, `DTSTART:${c.data.replace(/-/g, "")}T${c.od.replace(":", "")}00`, `DTEND:${c.data.replace(/-/g, "")}T${c.do.replace(":", "")}00`, `SUMMARY:${c.przedmiot}`, `LOCATION:${c.sala}`, "END:VEVENT");
+    });
+    lines.push("END:VCALENDAR");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" }));
+    a.download = `plan-${userSel.profileId}-${userSel.grupa || "all"}.ics`;
+    a.click();
+  }
+
+  function render() {
+    const root = document.getElementById("app-content");
+    const classes = getFiltered(), zjazdy = groupZjazdy(classes);
+    lastLiveKey = getLiveKey(classes);
+    if (currentTab === "start") root.innerHTML = renderStart(classes, zjazdy);
+    else if (currentTab === "plan") root.innerHTML = renderPlan(zjazdy);
+    else if (currentTab === "zjazdy") root.innerHTML = renderZjazdy(zjazdy);
+    else if (currentTab === "kontakty") root.innerHTML = `<h2 style="margin-bottom:8px;">Wykładowcy</h2><input class="search-input" placeholder="Szukaj nazwiska lub przedmiotu..." oninput="document.getElementById('c-list').innerHTML=buildContactsHtml(getFiltered(),this.value)" /><div id="c-list">${buildContactsHtml(classes)}</div>`;
+  }
+
+  async function loadScheduleData() {
+    const pId = userSel.profileId;
+    const cacheKey = `sk_cache_${pId}`;
+    const statusEl = document.getElementById("sync-status");
+    allClasses = [];
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (cached && Array.isArray(cached.zajecia)) allClasses = cached.zajecia;
+    } catch (e) {}
+    render();
+
+    const urls = [`./plans/${pId}.json?t=${Date.now()}`];
+    if (pId === "krym-2st-1rok") urls.push(`./plan.json?t=${Date.now()}`);
+
+    const errors = [];
+    for (const url of urls) {
+      const cleanUrl = url.split("?")[0];
+      try {
+        const ctrl = new AbortController();
+        const timeoutId = setTimeout(() => ctrl.abort(), 5000);
+        const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+        clearTimeout(timeoutId);
+        if (!res.ok) {
+          errors.push(`${cleanUrl} (HTTP ${res.status})`);
+          continue;
+        }
+        const data = await res.json();
+        if (data && Array.isArray(data.zajecia)) {
+          allClasses = data.zajecia;
+          localStorage.setItem(cacheKey, JSON.stringify(data));
+          const parsedDate = data.updatedAt ? new Date(data.updatedAt) : null;
+          const dtText = (parsedDate && !isNaN(parsedDate.getTime()))
+            ? parsedDate.toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+            : "brak daty";
+          if (statusEl) statusEl.textContent = `Dane z WU · Synchronizacja: ${dtText} (${allClasses.length} wpisów)`;
+          render();
+          return;
+        } else {
+          errors.push(`${cleanUrl} (brak tablicy "zajecia")`);
+        }
+      } catch (e) {
+        const reason = e.name === "AbortError" ? "timeout" : (e.message || "błąd sieci");
+        errors.push(`${cleanUrl} (${reason})`);
+      }
+    }
+
+    if (statusEl) {
+      statusEl.textContent = allClasses.length
+        ? `Załadowano z pamięci (${allClasses.length} wpisów) · Błąd odświeżania: ${errors.join(", ")}`
+        : `Brak danych · Nie udało się pobrać: ${errors.join(", ")}`;
+    }
+  }
+
+  async function init() {
+    setupPWA();
+    applyTheme(localStorage.getItem("sk_dark") === "1");
+
+    try {
+      const res = await fetch("./kierunki.json?t=" + Date.now(), { cache: "no-store" });
+      if (res.ok) {
+        const cfg = await res.json();
+        if (cfg && Array.isArray(cfg.profile) && cfg.profile.length) profilesConfig = cfg.profile;
+      }
+    } catch (e) {}
+
+    const params = new URLSearchParams(window.location.search);
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem("sk_user_sel") || "null");
+    } catch (e) {}
+
+    if (params.get("p")) {
+      userSel = { profileId: params.get("p"), grupa: params.get("g") || "", jezyk: params.get("l") || "" };
+      localStorage.setItem("sk_user_sel", JSON.stringify(userSel));
+    } else if (saved) {
+      userSel = saved;
+    }
+
+    updateHeaderUI();
+    trackUsage(true);
+    await loadScheduleData();
+    setInterval(updateLiveTick, 1000);
+  }
+
+  init();
+</script>
+<script data-goatcounter="https://plan-apol.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
